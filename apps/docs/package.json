@@ -18,7 +18,7 @@
     "@nuxt/content": "^3.17.0",
     "@nuxt/ui": "^4.13.0",
     "@nuxtjs/mdc": "^0.23.4",
-    "@nuxtjs/sitemap": "^9.1.0",
+    "@nuxtjs/sitemap": "^9.2.0",
     "@querry-kit/nuxt": "workspace:*",
     "@querry-kit/nuxt-ui": "workspace:*",
     "@tanstack/table-core": "^9.3.1",
