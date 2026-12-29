@@ -1,5 +1,11 @@
 # @querry-kit/nuxt-ui
 
+## 4.3.3
+
+### Patch Changes
+
+- 15c51de: Keep the grouping columns of records blank in grouped tables instead of repeating the raw group value in every row.
+
 ## 4.3.2
 
 ### Patch Changes
