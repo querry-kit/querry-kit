@@ -60,9 +60,9 @@ const stubs = {
             <td v-for="column in columns" :key="column.id"
               :class="column.meta?.class?.td({ row: { original: entry } })"
               :colspan="column.meta?.colspan?.td({ row: { original: entry } })"
-              :data-value="column.accessorFn?.(entry)"
             >
-              <slot :name="column.id + '-cell'" :row="{ original: entry }" />
+              <!-- Like the real UTable, show the accessor value when the slot renders no content. -->
+              <slot :name="column.id + '-cell'" :row="{ original: entry }">{{ column.accessorFn?.(entry) }}</slot>
             </td>
           </tr>
         </tbody>
@@ -201,6 +201,36 @@ describe('QTableGrouped', () => {
     expect(wrapper.text()).toContain('First task');
     await wrapper.get('[role="alert"] button').trigger('click');
     expect(table.loadMoreItems).toHaveBeenCalledWith([]);
+    wrapper.unmount();
+  });
+
+  it('keeps the grouping cells of records blank', async () => {
+    const { table, high } = fixture();
+    high.expanded = true;
+    const wrapper = mount(QTableGrouped<Item>, {
+      props: {
+        table,
+        columns: [
+          { id: 'status', header: 'Status' },
+          { id: 'priority', header: 'Priority' },
+          { id: 'title', header: 'Title' },
+        ],
+        getId: (row) => row.id,
+        label: 'Tasks',
+      },
+      global: { stubs },
+    });
+    const recordCells = () =>
+      wrapper
+        .findAll('tbody tr')
+        .at(table.grouping.value.length)!
+        .findAll('td')
+        .map((cell) => cell.text());
+    expect(recordCells()).toEqual(['', '', 'First task']);
+
+    table.grouping.value = [];
+    await flushPromises();
+    expect(recordCells()).toEqual(['open', 'high', 'First task']);
     wrapper.unmount();
   });
 
