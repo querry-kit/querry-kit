@@ -1,5 +1,11 @@
 # @querry-kit/nuxt-ui
 
+## 4.3.4
+
+### Patch Changes
+
+- 35a058b: Publish the corrections of 4.3.2 and 4.3.3, which were not released on npm.
+
 ## 4.3.3
 
 ### Patch Changes
