@@ -404,8 +404,11 @@ const displayColumns = computed(() =>
       size: groupedWidth,
       enableSorting: sortable ?? true,
       sortDescFirst: false,
-      /** Enables TanStack's sorting controls while the API orders the rows. */
-      accessorFn: (row) => (row.kind === 'item' ? row.item[id] : undefined),
+      /**
+       * Enables TanStack's sorting controls while the API orders the rows. It returns no value, because UTable shows
+       * the value in every cell whose slot renders nothing, such as the grouping cells of records.
+       */
+      accessorFn: () => undefined,
       meta: {
         class: {
           th: [alignment, grouping.value.includes(id) && 'bg-default!'].filter(Boolean).join(' '),
