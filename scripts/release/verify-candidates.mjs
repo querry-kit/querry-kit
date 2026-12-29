@@ -97,18 +97,40 @@ export async function readRegistry(name, request = registryRequest()) {
   return pkg;
 }
 
+const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const compareVersions = (a, b) => {
+  const [left, right] = [a, b].map((version) => version.split('.').map(Number));
+  const i = left.findIndex((part, n) => part !== right[n]);
+  return i < 0 ? 0 : left[i] - right[i];
+};
+
+/**
+ * Accept the previous version of the workspace as `latest`, or an older one if the versions between were never published.
+ * A newer `latest`, or a published version between `latest` and the candidate, contradicts the reviewed history.
+ */
+function checkBaseline(c, record) {
+  const latest = record['dist-tags'].latest;
+  assert.match(latest, stable, `${c.name}: unexpected latest tag`);
+  assert.ok(compareVersions(latest, c.previous) <= 0, `${c.name}: baseline latest changed`);
+  for (const version of Object.keys(record.versions))
+    assert.ok(
+      !stable.test(version) || compareVersions(version, latest) <= 0 || compareVersions(version, c.version) >= 0,
+      `${c.name}: ${version} is published but not latest`,
+    );
+}
+
 export async function disposition(c, pack, record, sha, request = registryRequest()) {
   const v = record.versions[c.version];
   if (!v) {
     if (record['dist-tags'].latest === c.version) return 'pending';
-    assert.equal(record['dist-tags'].latest, c.previous, `${c.name}: baseline latest changed`);
+    checkBaseline(c, record);
     return 'missing';
   }
   assert.equal(v.name, c.name);
   assert.equal(v.version, c.version);
   assert.equal(v.dist.integrity, pack.integrity);
   const latest = record['dist-tags'].latest;
-  assert.ok(latest === c.previous || latest === c.version, `${c.name}: unexpected latest tag`);
+  if (latest !== c.version) checkBaseline(c, record);
   if (!v.dist.attestations?.url) return 'pending';
   const attestation = new URL(v.dist.attestations.url);
   assert.equal(attestation.origin, registry);

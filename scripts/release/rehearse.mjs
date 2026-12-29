@@ -101,6 +101,15 @@ for (const names of args.length ? [cases[args[1]]] : Object.values(cases)) {
     const sha = run('git', ['rev-parse', 'HEAD']);
     const record = { versions: {}, 'dist-tags': { latest: c.previous } };
     assert.equal(await disposition(c, pack, record, sha), 'missing');
+    // Versions that were merged but never published do not block the next release.
+    const skipped = { versions: { '0.0.1': {} }, 'dist-tags': { latest: '0.0.1' } };
+    assert.equal(await disposition(c, pack, skipped, sha), 'missing');
+    await assert.rejects(
+      disposition(c, pack, { ...skipped, versions: { '0.0.1': {}, [c.previous]: {} } }, sha),
+      /published but not latest/,
+    );
+    for (const latest of ['999.0.0', `${c.previous}-beta.1`])
+      await assert.rejects(disposition(c, pack, { versions: {}, 'dist-tags': { latest } }, sha), /latest/);
     const statement = {
       _type: 'https://in-toto.io/Statement/v1',
       predicateType: 'https://slsa.dev/provenance/v1',
@@ -155,6 +164,9 @@ for (const names of args.length ? [cases[args[1]]] : Object.values(cases)) {
       tags = 0,
       claimed = false;
     const delayed = { ...published, 'dist-tags': record['dist-tags'] };
+    const delayedAfterSkipped = { ...published, 'dist-tags': skipped['dist-tags'] };
+    assert.equal(await disposition(c, pack, delayedAfterSkipped, sha, proof), 'pending');
+    await assert.rejects(disposition(c, pack, { ...published, 'dist-tags': { latest: '999.0.0' } }, sha, proof));
     const noProof = structuredClone(published);
     delete noProof.versions[c.version].dist.attestations;
     const observations = [record, delayed, noProof, published];
